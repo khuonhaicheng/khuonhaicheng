@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Khuôn - Enterprise v2.5</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Login Screen -->
+         <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div class="loading-logo"><i class="fas fa-microchip"></i></div>
+            <h2 style="color:white; margin:8px 0 5px; font-weight:800;">KHO KHUÔN</h2>
+            <p class="loading-text">Đang tải hệ thống quản lý khuôn...</p>
+        </div>
+    </div>
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <h2 style="text-align:center; margin-bottom:25px;">Đăng nhập hệ thống</h2>
+            <div style="margin-bottom:15px;">
+                <label>Tên đăng nhập</label>
+                <input type="text" id="username" placeholder="admin hoặc viewer" style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px;">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label>Mật khẩu</label>
+                <input type="password" id="password" placeholder="123456" style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px;">
+            </div>
+                <!-- LOADING SCREEN -->
+
+            <button onclick="login()" class="btn btn-primary" style="width:100%; padding:12px;">Đăng nhập</button>
+            <p style="text-align:center; margin-top:20px; font-size:0.85rem; color:#666;">
+               
+               
+                <strong>nguoixem@gmail.com / 123456</strong> — Chỉ xem
+            </p>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="logo"><i class="fas fa-microchip"></i>KHO KHUÔN</div>
+        <ul id="sidebar-menu"></ul>
+    </nav>
+
+    <div class="main-content" id="mainContent" style="display:none;">
+        <header>
+            <h2 id="page-title">Danh sách khuôn</h2>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <div id="user-info" style="display:flex; align-items:center; gap:10px;"></div>
+                <button onclick="logout()" class="btn" style="background:#64748b; color:white;">
+                    <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                </button>
+            </div>
+        </header>
+
+<div class="stats-grid">
+
+    <div class="stat-card"
+         onclick="quickFilter('all')"
+         style="cursor:pointer;">
+        <div class="stat-info">
+            <p>TỔNG SỐ KHUÔN</p>
+            <h3 id="stat-total">0</h3>
+        </div>
+        <i class="fas fa-box" style="color:var(--accent)"></i>
+    </div>
+
+    <div class="stat-card"
+         onclick="quickFilter('Sản xuất')"
+         style="cursor:pointer;">
+        <div class="stat-info">
+            <p>ĐANG SẢN XUẤT</p>
+            <h3 id="stat-sx" style="color:var(--success)">0</h3>
+        </div>
+        <i class="fas fa-industry" style="color:var(--success)"></i>
+    </div>
+
+    <div class="stat-card"
+         onclick="quickFilter('warning')"
+         style="cursor:pointer;">
+        <div class="stat-info">
+            <p>SẮP HẾT TUỔI THỌ</p>
+            <h3 id="stat-warn" style="color:var(--warning)">0</h3>
+        </div>
+        <i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i>
+    </div>
+
+    <div class="stat-card"
+         onclick="quickFilter('Đã hủy')"
+         style="cursor:pointer;">
+        <div class="stat-info">
+            <p>ĐÃ HỦY</p>
+            <h3 id="stat-huy" style="color:var(--danger)">0</h3>
+        </div>
+        <i class="fas fa-trash" style="color:var(--danger)"></i>
+    </div>
+
+</div>
+
+<div class="controls">
+    <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="Tìm kiếm theo mã khuôn hoặc sổ quản lý..." oninput="applyFilter()">
+    </div>
+
+    <!-- ✅ LỌC TRẠNG THÁI -->
+    <select id="filterTrangThai" oninput="applyFilter()" style="padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+        <option value="">-- Trạng thái --</option>
+        <option value="Kho dao">Kho dao</option>
+        <option value="Sản xuất">Sản xuất</option>
+        <option value="Đã chuyển đi">Đã chuyển đi</option>
+    </select>
+
+<select id="filterViTri"
+        onchange="applyFilter()">
+</select>
+
+    <button class="btn btn-excel" onclick="exportToExcel()">
+        <i class="fas fa-file-excel"></i> Xuất Excel
+    </button>
+</div>
+
+        <!-- DANH SÁCH KHUÔN -->
+        <section id="ds-khuon" class="section active">
+            <div class="card">
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                  <th>Ngày nhập</th>
+                                <th>Mã Khuôn</th>
+                                <th>Sổ QL</th>
+                                <th>Tuổi thọ TK</th>
+                                <th>Đã dập</th>
+                                <th>Còn lại</th>
+                                <th>Trạng thái</th>
+                                <th>Vị trí</th>
+                                <th>Số lượng dao</th>
+                                <th>% Tuổi thọ</th>
+                                <th>Nhóm</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-danh-sach"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- THÊM KHUÔN MỚI -->
+        <section id="them-khuon" class="section">
+            <div class="card">
+                <h3 style="margin-bottom: 25px;">Thêm khuôn mới</h3>
+                <form id="form-them-khuon" class="form-grid">
+                    <div class="form-group">
+                        <label>Mã khuôn mới <span style="color:red;">*</span></label>
+                        <input type="text" id="new-ma-khuon"
+       oninput="this.value = this.value.toUpperCase()"
+       placeholder="VD: 440.0VS....." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Sổ quản lý (Sổ QL)</label>
+                        <input type="text" id="new-so-ql"
+       oninput="this.value = this.value.toUpperCase()"
+       placeholder="Nhập sổ quản lý">
+                    </div>
+                    <div class="form-group">
+                        <label>Ngày nhập kho</label>
+                        
+<input 
+    type="date"
+    id="new-ngay-nhap"
+    min="2000-01-01"
+    max="2999-12-31"
+    required
+
+>
+                    </div>
+                    <div class="form-group">
+                        <label>Số lượng dao</label>
+                        <input type="number" id="new-so-luong" value="1" min="1">
+                    </div>
+                    <div
+    id="child-molds-container"
+    style="display:none;"
+></div>
+                    <div class="form-group">
+                        <label>Tuổi thọ thiết kế (strokes)</label>
+                        <select id="new-tuoi-tho">
+                            <option value="250000" selected>250000</option>
+                            <option value="300000">300000</option>
+                            <option value="200000">200000</option>
+                            <option value="600000">600000</option>
+                            <option value="500000">500000</option>
+                            
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Trạng thái ban đầu</label>
+                        <div class="fixed-status">Kho dao</div>
+                    </div>
+<div class="form-group">
+    <label>Vị trí kho dao</label>
+<select id="new-vi-tri"></select>
+</div>
+                </form>
+                <div style="margin-top: 30px;">
+                    <button id="btn-add" class="btn btn-success" onclick="addNewMold()">
+                        <i class="fas fa-plus"></i> Thêm khuôn mới
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CẬP NHẬT KHUÔN (có chuyển đi) -->
+<!-- CẬP NHẬT KHUÔN -->
+<section id="ql-khuon" class="section">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">Cập nhật thông tin & Số lần dập</h3>
+<form id="form-update" class="form-grid">
+
+    <!-- FULL -->
+    <div class="form-group full-width">
+        <label>Tìm mã khuôn</label>
+        <input type="text" id="search-update" onkeyup="filterUpdateSelect()">
+    </div>
+
+    <!-- CỘT TRÁI -->
+    <div class="col">
+        <div class="form-group">
+            <label>Mã khuôn hệ thống</label>
+            <select id="update-ma-khuon" onchange="fillUpdateForm()"></select>
+        </div>
+
+        <div class="form-group">
+            <label>Vị trí hiện tại</label>
+            <input type="text" id="update-vi-tri" readonly>
+        </div>
+
+        <div id="dap-fields" class="form-group" style="display:none;">
+            <label>Số lần dập mới</label>
+            <input type="number" id="update-dap-moi">
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI -->
+    <div class="col">
+        <div class="form-group">
+            <label>Trạng thái hiện tại</label>
+            <select id="update-trang-thai" onchange="toggleUpdateFields()">
+    <option value="Kho dao">Kho dao</option>
+    <option value="Sản xuất">Sản xuất</option>
+    <option value="Đã chuyển đi">Đã chuyển đi</option>
+</select>
+        </div>
+
+        <div class="form-group">
+            <label>Số lần dập tích lũy</label>
+            <input type="number" id="update-dap-cu" disabled>
+        </div>
+        <div class="form-group">
+    <label>Số lượng dao</label>
+    <input type="number" id="update-so-luong" readonly>
+</div>
+    </div>
+
+            <!-- Thông tin chuyển đi -->
+            <div id="chuyen-fields" style="display: none; grid-column: span 2; background: #f8fafc; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                <h4 style="margin-bottom: 15px; color: #075985;">Thông tin chuyển đi</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Ngày chuyển đi</label>
+                        <input type="date" id="update-ngay-chuyen">
+                    </div>
+                    <div class="form-group">
+                        <label>Người chuyển</label>
+                       <input type="text" id="update-nguoi-chuyen"
+       oninput="this.value = this.value.toUpperCase()"
+       value="Quản lý kho">
+                    </div>
+                    <div class="form-group">
+                        <label>Nơi chuyển đến</label>
+                        <input type="text" id="update-noi-chuyen"
+       oninput="this.value = this.value.toUpperCase()"
+       placeholder="Ví dụ: Nhà máy khác...">
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div style="margin-top: 25px;">
+            <button id="btn-update" class="btn btn-primary" onclick="updateMold()">
+                <i class="fas fa-save"></i> Lưu cập nhật
+            </button>
+        </div>
+    </div>
+</section>
+<section id="doi-ten-khuon" class="section">
+    <div class="card">
+        <h3 style="margin-bottom:20px;">Đổi tên khuôn</h3>
+
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label>Tìm mã khuôn</label>
+                <input type="text" id="search-rename" onkeyup="filterRenameSelect()">
+            </div>
+
+            <div class="form-group">
+                <label>Mã khuôn hiện tại</label>
+                <select id="rename-ma-khuon"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Mã khuôn mới</label>
+                <input type="text" id="rename-ma-moi"
+                       oninput="this.value = this.value.toUpperCase()"
+                       placeholder="Nhập mã mới">
+            </div>
+
+        </div>
+
+        <button class="btn btn-primary" style="margin-top:20px;" onclick="renameMold()">
+            <i class="fas fa-save"></i> Đổi tên
+        </button>
+    </div>
+</section>
+
+        <!-- HỦY KHUÔN -->
+        <section id="huy-khuon" class="section">
+            <div class="card" style="border-left: 5px solid var(--danger);">
+                <h3 style="margin-bottom: 20px; color: var(--danger);">Lệnh Hủy Khuôn</h3>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+    <label>Tìm mã khuôn</label>
+    <input type="text" id="search-cancel" onkeyup="filterCancelSelect()">
+</div>
+
+<div class="form-group">
+    <label>Mã khuôn</label>
+   <select
+ id="cancel-ma-khuon"
+ onchange="loadChildMolds()"> </select>
+</div>
+<div class="form-group">
+
+<label>Khuôn con</label>
+
+<select
+ id="cancel-child"
+ onchange="">
+</select>
+
+</div>
+                    <div class="form-group">
+                        <label>Hình thái hủy</label>
+                        <select id="cancel-hinh-thai">
+                          <option>Thay đổi thiết kế</option> 
+<option>Không sản xuất</option>
+ <option>Quá tuổi thọ</option> 
+<option>Hư hỏng không thể sửa</option> 
+<option>Tomson</option>
+ <option>Sealing</option>
+ <option>Pinacole</option> 
+<option>Metal</option>
+
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Người lập lệnh</label><input type="text" id="cancel-nguoi-lap" value="Quản lý kho"></div>
+                </div>
+                <button class="btn btn-danger" style="margin-top: 20px;" onclick="cancelMold()">
+                    <i class="fas fa-check-circle"></i> Xác nhận tiêu hủy
+                </button>
+            </div>
+        </section>
+
+        <!-- LỊCH SỬ -->
+        <section id="ls-chuyen" class="section"><div class="card"><table><thead><tr><th>Mã Khuôn</th><th>Trạng thái cũ</th><th>Trạng thái mới</th><th>Thời gian</th><th>Người</th></tr></thead><tbody id="tbl-ls-chuyen"></tbody></table></div></section>
+        <section id="ls-dap" class="section"><div class="card"><table><thead><tr><th>Thời gian</th><th>Mã Khuôn</th><th>Dập cũ</th><th>Cộng thêm</th><th>Tổng</th><th>Người</th></tr></thead><tbody id="tbl-ls-dap"></tbody></table></div></section>
+        <section id="ls-huy" class="section"><div class="card"><table><thead><tr><th>Mã Khuôn</th><th>Ngày Hủy</th><th>Lý do</th><th>Người lập</th><th>Sổ QL</th></tr></thead><tbody id="tbl-ls-huy"></tbody></table></div></section>
+        <!-- LỊCH SỬ NHẬP LẠI -->
+<section id="ls-nhap-lai" class="section">
+
+    <div class="card">
+
+        <h3 style="margin-bottom:20px;">
+            Lịch sử nhập lại kho
+        </h3>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Mã khuôn</th>
+                    <th>Vị trí nhập</th>
+                    <th>Người nhận</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+
+            <tbody id="tbl-ls-nhap-lai"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+        <!-- LỊCH SỬ CHUYỂN SẢN XUẤT -->
+<section id="ls-chuyen-san-xuat" class="section">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">Lịch sử chuyển sang sản xuất</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Mã Khuôn</th>
+                    <th>Trạng thái cũ</th>
+                    <th>Trạng thái mới</th>
+                    <th>Nơi chuyển</th>
+                    <th>Người thực hiện</th>
+                </tr>
+            </thead>
+            <tbody id="tbl-ls-chuyen-san-xuat"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- LỊCH SỬ CHUYỂN ĐI -->
+<section id="ls-chuyen-di" class="section">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">Lịch sử chuyển đi (ra khỏi kho)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Mã Khuôn</th>
+                    <th>Nơi chuyển đến</th>
+                    <th>Người chuyển</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody id="tbl-ls-chuyen-di"></tbody>
+        </table>
+    </div>
+</section>
+<!-- NHẬP LẠI VỀ KHO -->
+<section id="nhap-lai-kho" class="section">
+    <div class="card">
+        <h3 style="margin-bottom:20px;">Nhập lại dao từ nhà cung cấp về kho</h3>
+
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label>Tìm mã khuôn</label>
+                <input type="text" id="search-return" onkeyup="filterReturnSelect()">
+            </div>
+
+            <div class="form-group">
+                <label>Mã khuôn</label>
+                <select id="return-ma-khuon"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Ngày nhập lại</label>
+                <input type="date" id="return-ngay">
+            </div>
+
+            <div class="form-group">
+                <label>Vị trí nhập kho</label>
+                <select id="return-vi-tri"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Người nhận</label>
+                <input type="text"
+                       id="return-nguoi"
+                       value="QUẢN LÝ KHO"
+                       oninput="this.value = this.value.toUpperCase()">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Ghi chú</label>
+                <input type="text"
+                       id="return-note"
+                       placeholder="Ví dụ: Nhà cung cấp trả lại dao">
+            </div>
+
+        </div>
+
+        <button class="btn btn-success"
+                style="margin-top:20px;"
+                onclick="returnToKho()">
+            <i class="fas fa-undo"></i>
+            Nhập lại về kho
+        </button>
+    </div>
+</section>
+    </div>
+<script src="js/locations.js"></script>
+
+<script src="js/popup.js"></script>
+
+<script src="js/ui.js"></script>
+
+<script type="module" src="js/app.js"></script>
+</div>
+ </body>
+</html>
